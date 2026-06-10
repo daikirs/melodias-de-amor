@@ -1,0 +1,227 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "EB Garamond", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-brand-50: #fdf6e8;
+  --color-brand-100: #fff1e5;
+  --color-brand-200: #fdebd9;
+  --color-brand-300: #f7e5d4;
+  --color-brand-400: #e8c97a;
+  --color-brand-500: #c9a96e;
+  --color-brand-600: #c9a96e;
+  --color-brand-700: #745a27;
+  --color-brand-800: #231a0f;
+  --color-brand-900: #1a1208;
+
+  --color-cream-cozy: #fdf6e8;
+  --color-deep-onyx: #1a1208;
+  --color-surface-bg: #fff8f4;
+}
+
+@keyframes marquee-left {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-100%); }
+}
+
+@keyframes marquee-right {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(0%); }
+}
+
+.animate-marquee-left {
+  animation: marquee-left 26s linear infinite;
+}
+
+.animate-marquee-right {
+  animation: marquee-right 21s linear infinite;
+}
+
+.animate-marquee-left-fast {
+  animation: marquee-left 23s linear infinite;
+}
+
+/* Backdrops & outlines matching the Romantic Minimalism guidelines */
+.romantic-bg {
+  background: #fff8f4;
+}
+
+.romantic-card-border {
+  border: 1px solid rgba(201, 169, 110, 0.4);
+}
+
+.romantic-glow {
+  box-shadow: 0 4px 20px -2px rgba(201, 169, 110, 0.08);
+}
+
+/* Custom scrollbar matching the natural gold colors */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #e8c97a;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c9a96e;
+}
+
+@keyframes bounce-bar-1 {
+  0%, 100% { height: 4px; }
+  50% { height: 20px; }
+}
+@keyframes bounce-bar-2 {
+  0%, 100% { height: 6px; }
+  50% { height: 16px; }
+}
+@keyframes bounce-bar-3 {
+  0%, 100% { height: 3px; }
+  50% { height: 24px; }
+}
+@keyframes bounce-bar-4 {
+  0%, 100% { height: 7px; }
+  50% { height: 13px; }
+}
+
+.animate-equalizer-1 {
+  animation: bounce-bar-1 0.7s ease-in-out infinite;
+}
+.animate-equalizer-2 {
+  animation: bounce-bar-2 1.1s ease-in-out infinite;
+}
+.animate-equalizer-3 {
+  animation: bounce-bar-3 0.5s ease-in-out infinite;
+}
+.animate-equalizer-4 {
+  animation: bounce-bar-4 0.9s ease-in-out infinite;
+}
+
+@keyframes card-eq-pulse {
+  0%, 100% {
+    transform: scaleY(0.2);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-card-eq-bar {
+  animation: card-eq-pulse 1s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+@keyframes spin-slow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+@keyframes elegant-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+.loading-pulse {
+  animation: elegant-pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+.note-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.progress-bar-shine {
+  position: relative;
+  overflow: hidden;
+}
+.progress-bar-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: shine 2s infinite;
+}
+@keyframes shine {
+  100% { left: 100%; }
+}
+
+@keyframes reflective-metallic-shine {
+  0% {
+    left: -150%;
+  }
+  35%, 100% {
+    left: 150%;
+  }
+}
+
+.metallic-shine-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.metallic-shine-btn::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -150%;
+  width: 100%;
+  height: 200%;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.08) 35%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0.08) 65%,
+    transparent 70%
+  );
+  transform: rotate(25deg);
+  animation: reflective-metallic-shine 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes testimonial-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-33.33333%);
+  }
+}
+
+.animate-testimonial-marquee {
+  display: flex;
+  width: max-content;
+  animation: testimonial-marquee 45s linear infinite;
+  will-change: transform;
+}
+
+/* Pause animation on hover or tap active state for legibility */
+.animate-testimonial-marquee:hover,
+.animate-testimonial-marquee:active,
+.animate-testimonial-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+.vertical-video-card-shadow {
+  box-shadow: 0 12px 32px -8px rgba(26, 18, 8, 0.35), 
+              0 2px 8px -2px rgba(26, 18, 8, 0.15),
+              inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+
+

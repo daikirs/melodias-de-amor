@@ -38,10 +38,10 @@ import {
   VOICES, 
   PLANS 
 } from "./data";
-import { LeadQuizData } from "./types";
-import { saveLead } from "./lib/supabase";
+import { LeadQuizData, LyricsResult } from "./types";
+import { saveLead, invokeGeneratePreview, fetchLeadById, invokeGenerateLyrics } from "./lib/supabase";
 import { playStylePreview, stopAllPreviews } from "./lib/synth";
-import { generateCustomLyrics, LyricsResult } from "./utils/lyricsGenerator";
+import { useMusicPreview } from "./hooks/useMusicPreview";
 
 const MOMENTS_ROW1 = [
   { text: "Aniversário", emoji: "🎂" },
@@ -97,6 +97,9 @@ export default function App() {
   const nativeVideoRef = React.useRef<HTMLVideoElement>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const demoAudioRef = React.useRef<HTMLAudioElement | null>(null);
+
+  // Music preview polling hook
+  const { lead: previewLead, status: previewStatus, audioUrl: previewAudioUrl, error: previewError, startPolling, stopPolling } = useMusicPreview();
 
   useEffect(() => {
     // Use highly-compatible MP3 format by requesting transcode via Cloudinary extensions
@@ -593,23 +596,38 @@ export default function App() {
       return;
     }
 
-    // Compose custom lyrics beforehand so it's instantly available
-    const chosenGenre = quizData.genre === "Outro Estilo" ? (quizData.customGenre || "Estilo Personalizado") : quizData.genre;
-    const generated = generateCustomLyrics(
-      quizData.targetName,
-      quizData.relationship === "Outro" ? (quizData.customRelationship || "Especial") : quizData.relationship,
-      quizData.qualities,
-      quizData.unforgettableMoments,
-      quizData.occasion === "Outra Ocasião" ? (quizData.customOccasion || "Ocasião") : quizData.occasion,
-      chosenGenre
-    );
-    setLyricsResult(generated);
-
-    // Save lead to database
+    // Save lead to database and get leadId
+    let leadId = quizData.id || crypto.randomUUID();
     try {
-      await saveLead(quizData);
+      const result = await saveLead({ ...quizData, id: leadId });
+      leadId = result.id;
     } catch (err) {
-      console.error("Firebase error caught during checkout initiation:", err);
+      console.error("Error saving lead:", err);
+    }
+
+    // Generate lyrics via OpenAI Edge Function
+    try {
+      const lyricsResult = await invokeGenerateLyrics(quizData);
+      if ("error" in lyricsResult) {
+        console.error("Lyrics generation failed:", lyricsResult.error);
+        alert("Erro ao gerar letra. Tente novamente.");
+        return;
+      }
+      setLyricsResult(lyricsResult);
+
+      // Invoke preview generation
+      const chosenGenre = quizData.genre === "Outro Estilo" ? (quizData.customGenre || "Estilo Personalizado") : quizData.genre;
+      const previewResult = await invokeGeneratePreview(leadId, lyricsResult, chosenGenre, quizData.voiceType, quizData.targetName);
+      if ("taskId" in previewResult) {
+        // Start polling for preview
+        startPolling(leadId);
+      } else {
+        console.error("Preview generation failed:", previewResult.error);
+      }
+    } catch (err) {
+      console.error("Error generating lyrics/preview:", err);
+      alert("Erro ao processar. Tente novamente.");
+      return;
     }
 
     setView("loading");

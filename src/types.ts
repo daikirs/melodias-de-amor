@@ -32,7 +32,16 @@ export interface LeadQuizData {
   // Metadata
   id?: string;
   createdAt?: Date | string;
-  status?: "pending" | "paid" | "completed";
+  status?: "pending" | "paid" | "completed" | "generating_preview" | "preview_ready" | "preview_failed" | "generating_full" | "full_ready" | "full_failed";
+  
+  // Music generation fields
+  kieTaskIdPreview?: string;
+  audioPreviewUrl?: string;
+  previewDuration?: number;
+  previewError?: string;
+  kieTaskIdFull?: string;
+  audioFullUrl?: string;
+  lyricsText?: string;
 }
 
 export interface Testimonial {

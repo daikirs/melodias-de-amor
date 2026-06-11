@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { LeadQuizData } from "../types";
+import { LeadQuizData, LyricsResult } from "../types";
 
 // Carrega as variáveis de ambiente do Vite
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -27,8 +27,16 @@ export interface SupabaseLeadRow {
   client_email: string;
   client_whatsapp: string;
   coupon_code?: string;
-  status: "pending" | "paid" | "completed";
+  status: "pending" | "paid" | "completed" | "generating_preview" | "preview_ready" | "preview_failed" | "generating_full" | "full_ready" | "full_failed";
   audio_url?: string | null;
+  audio_preview_url?: string | null;
+  preview_duration?: number;
+  preview_error?: string | null;
+  kie_task_id_preview?: string | null;
+  kie_task_id_full?: string | null;
+  audio_full_url?: string | null;
+  lyrics_text?: string | null;
+  delete_at?: string | null;
   created_at?: string;
 }
 
@@ -77,7 +85,14 @@ export async function saveLead(
     client_whatsapp: leadData.clientWhatsapp,
     coupon_code: leadData.couponCode || undefined,
     status: leadData.status || "pending",
-    audio_url: leadData.audioUrl || null
+    audio_url: leadData.audioUrl || null,
+    audio_preview_url: (leadData as any).audioPreviewUrl || null,
+    preview_duration: (leadData as any).previewDuration || null,
+    preview_error: (leadData as any).previewError || null,
+    kie_task_id_preview: (leadData as any).kieTaskIdPreview || null,
+    kie_task_id_full: (leadData as any).kieTaskIdFull || null,
+    audio_full_url: (leadData as any).audioFullUrl || null,
+    lyrics_text: (leadData as any).lyricsText || null,
   };
 
   let savedToSupabase = false;
@@ -113,4 +128,86 @@ export async function saveLead(
   }
 
   return { id: leadId, savedToSupabase };
+}
+
+/**
+ * Invoca a Edge Function para gerar preview da música (60s)
+ */
+export async function invokeGeneratePreview(
+  leadId: string,
+  lyrics: {
+    intro: string;
+    verso1: string;
+    verso2: string;
+    refrao: string;
+    ponte: string;
+    outro: string;
+    title: string;
+  },
+  genre: string,
+  voiceType: string,
+  targetName: string
+): Promise<{ taskId: string; status: string } | { error: string }> {
+  const { data, error } = await supabase.functions.invoke("gerar-musica-preview", {
+    body: { leadId, lyrics, genre, voiceType, targetName },
+  });
+
+  if (error) {
+    console.error("Erro ao invocar gerar-musica-preview:", error);
+    return { error: error.message };
+  }
+
+  return data as { taskId: string; status: string };
+}
+
+/**
+ * Busca lead por ID (para polling do preview)
+ */
+export async function fetchLeadById(leadId: string): Promise<SupabaseLeadRow | null> {
+  const { data, error } = await supabase
+    .from("leads")
+    .select("*")
+    .eq("id", leadId)
+    .single();
+
+  if (error) {
+    console.error("Erro ao buscar lead:", error);
+    return null;
+  }
+
+  return data as SupabaseLeadRow;
+}
+
+/**
+ * Invoca a Edge Function para gerar letra via OpenAI
+ */
+export async function invokeGenerateLyrics(
+  quizData: LeadQuizData
+): Promise<LyricsResult | { error: string }> {
+  const chosenGenre = quizData.genre === "Outro Estilo" ? (quizData.customGenre || "Estilo Personalizado") : quizData.genre;
+  const relationship = quizData.relationship === "Outro" ? (quizData.customRelationship || "Especial") : quizData.relationship;
+  const occasion = quizData.occasion === "Outra Ocasião" ? (quizData.customOccasion || "Ocasião") : quizData.occasion;
+
+  const { data, error } = await supabase.functions.invoke("gerar-letra-openai", {
+    body: {
+      targetName: quizData.targetName,
+      relationship,
+      qualities: quizData.qualities,
+      unforgettableMoments: quizData.unforgettableMoments,
+      occasion,
+      genre: chosenGenre,
+      voiceType: quizData.voiceType,
+    },
+  });
+
+  if (error) {
+    console.error("Erro ao invocar gerar-letra-openai:", error);
+    return { error: error.message };
+  }
+
+  if ("error" in data) {
+    return { error: data.error };
+  }
+
+  return data.lyrics as LyricsResult;
 }
